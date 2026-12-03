@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/static/css/animations.css" />
   <link rel="stylesheet" href="/static/css/login.css" />
   <link rel="stylesheet" href="/static/css/irs.css" />
+  <link rel="stylesheet" href="/static/css/het.css" />
 </head>
 
 <body>
@@ -837,6 +838,142 @@
 </div>
     </div><!-- /page-irs -->
 
+    <!-- ═══ HET — Hedge Effectiveness Testing ═══
+         Behaviour in modules/het.js (GET/POST /api/v1/het/...); styles in css/het.css.
+         Every number shown comes from the HET engine's response; the page computes none. -->
+    <div class="page" id="page-het">
+<div class="het-container">
+
+<div class="het-top-tabs" role="tablist" aria-label="HET">
+    <button type="button" class="het-top-tab het-active" data-het-tab="het-setup">Loan &amp; Test Setup</button>
+    <button type="button" class="het-top-tab" data-het-tab="het-doc">Hedge Documentation</button>
+    <button type="button" class="het-top-tab" data-het-tab="het-results">Results</button>
+    <button type="button" class="het-top-tab" data-het-tab="het-schedules">Schedules</button>
+    <button type="button" class="het-top-tab" data-het-tab="het-notes">Notes</button>
+</div>
+
+<!-- LOAN & TEST SETUP -->
+<div class="het-pane het-active" id="het-setup">
+<section class="het-section">
+    <div class="het-section-header"><span>Loan Details (hedged item)</span>
+        <span class="het-import">
+            <label for="het-loan-file">Load from workbook</label>
+            <input type="file" id="het-loan-file" accept=".xlsx">
+            <span class="het-import-status" id="het-loan-status"></span>
+        </span>
+    </div>
+    <div class="het-section-body het-grid het-grid-6" id="het-loan-grid"></div>
+</section>
+
+<section class="het-section">
+    <div class="het-section-header"><span>Hedging Instrument (IRS) — matched by Optima ID</span></div>
+    <div class="het-section-body het-irs-row">
+        <div class="het-irs-card" id="het-irs-card"><span class="het-muted">Enter or load the loan's Optima ID to find its IRS test case.</span></div>
+        <div class="het-field het-irs-source">
+            <label for="het-irs-source">IRS input workbook</label>
+            <select id="het-irs-source"><option value="default">Default</option><option value="upload">Upload another workbook…</option></select>
+            <input type="file" id="het-irs-file" accept=".xlsx" style="display:none" aria-label="IRS input workbook">
+            <span class="het-muted het-small">The swap is read and priced by the IRS engine, exactly as in IRS pricing. Edit the trade on the IRS page or in its workbook.</span>
+        </div>
+    </div>
+</section>
+
+<section class="het-section">
+    <div class="het-section-header"><span>Test Setup</span></div>
+    <div class="het-section-body">
+        <div class="het-grid het-grid-4">
+            <div class="het-field"><label for="het-method">Method</label><select id="het-method"></select></div>
+            <div class="het-field"><label for="het-designation">Designation Date</label><input type="date" id="het-designation"></div>
+            <div class="het-field"><label for="het-range">Effectiveness Range</label><input id="het-range" readonly></div>
+            <div class="het-field"><label for="het-shock">Prospective Shock</label><input id="het-shock" value="± 5% of index rates" readonly></div>
+        </div>
+        <div class="het-chain"><span class="het-label">Tests that will run</span><span id="het-chain"></span><span class="het-muted">Designation date defaults to the loan Start date.</span></div>
+    </div>
+</section>
+
+<div class="het-errors" id="het-errors" style="display:none"></div>
+<div class="het-button-row">
+    <span class="het-run-status" id="het-run-status">The HET workbook (Excel) downloads automatically after each run.</span>
+    <button type="button" class="het-btn-secondary" id="het-reset">Reset</button>
+    <button type="button" class="het-btn-primary" id="het-run">Run Hedge Effectiveness Test</button>
+</div>
+</div>
+
+<!-- HEDGE DOCUMENTATION -->
+<div class="het-pane" id="het-doc">
+<div class="het-bar">
+    <span>Hedge Designation and Assessment Summary · fields tagged <span class="het-src">auto</span> come from the loan, the IRS trade and the run</span>
+    <span class="het-import">
+        <label for="het-doc-file">Load from workbook</label>
+        <input type="file" id="het-doc-file" accept=".xlsx">
+        <span class="het-import-status" id="het-doc-status"></span>
+    </span>
+</div>
+<div id="het-doc-form"></div>
+<div class="het-button-row">
+    <span class="het-run-status" id="het-doc-hint">The PDF report combines this tab with the latest run's results. Available after a run.</span>
+    <button type="button" class="het-btn-secondary" id="het-doc-excel" disabled>Download Excel</button>
+    <button type="button" class="het-btn-primary" id="het-doc-pdf" disabled>Download PDF report</button>
+</div>
+</div>
+
+<!-- RESULTS -->
+<div class="het-pane" id="het-results">
+<div class="het-empty" id="het-results-empty">Run the test on the Loan &amp; Test Setup tab to see results.</div>
+<div id="het-results-body" style="display:none">
+    <div class="het-bar">
+        <span class="het-dot" aria-hidden="true"></span>
+        <span id="het-result-summary"></span>
+        <span class="het-bar-right" id="het-download-status"></span>
+        <button type="button" class="het-btn-primary het-btn-sm" id="het-dl-excel">Download Excel</button>
+        <button type="button" class="het-btn-secondary het-btn-sm" id="het-dl-pdf">Download PDF</button>
+    </div>
+    <div class="het-verdicts" id="het-verdicts"></div>
+    <section class="het-section">
+        <div class="het-section-header"><span>Terms compared</span></div>
+        <div class="het-table-container"><table id="het-terms"></table></div>
+    </section>
+    <section class="het-section">
+        <div class="het-subtabs" role="tablist" aria-label="Result details">
+            <button type="button" class="het-subtab het-active" data-het-sub="het-r-ctm">Critical Terms Match</button>
+            <button type="button" class="het-subtab" data-het-sub="het-r-do">Dollar Offset</button>
+            <button type="button" class="het-subtab" data-het-sub="het-r-reg">Regression</button>
+            <button type="button" class="het-subtab" data-het-sub="het-r-val">Valuations</button>
+        </div>
+        <div class="het-subpane het-active" id="het-r-ctm"></div>
+        <div class="het-subpane" id="het-r-do"></div>
+        <div class="het-subpane" id="het-r-reg"></div>
+        <div class="het-subpane" id="het-r-val"></div>
+    </section>
+</div>
+</div>
+
+<!-- SCHEDULES -->
+<div class="het-pane" id="het-schedules">
+<div class="het-empty" id="het-sched-empty">Run the test to see the amortisation schedules.</div>
+<section class="het-section" id="het-sched-body" style="display:none">
+    <div class="het-sched-bar"><span class="het-label">Show</span><div class="het-seg" id="het-sched-views" role="group" aria-label="Instrument"></div><span class="het-muted" id="het-sched-ccy"></span></div>
+    <div class="het-cards" id="het-sched-cards"></div>
+    <div class="het-table-container het-pad"><table id="het-sched-table"></table></div>
+    <div class="het-two">
+        <div class="het-mini"><div class="het-mini-h">Reset rates</div><table id="het-resets"></table></div>
+        <div class="het-mini"><div class="het-mini-h">Discount factors</div><table id="het-dfs"></table></div>
+    </div>
+</section>
+</div>
+
+<!-- NOTES -->
+<div class="het-pane" id="het-notes">
+<section class="het-section">
+    <div class="het-section-header"><span>Run notes and provisional rules</span></div>
+    <div class="het-section-body"><ol class="het-notes" id="het-notes-list"><li class="het-muted">Run the test to see its notes.</li></ol></div>
+</section>
+</div>
+
+</div>
+    </div><!-- /page-het -->
+
+
 
   </div><!-- /app-shell -->
 
@@ -893,6 +1030,7 @@
   <!-- Registry Loader & Core -->
   <script src="/static/optima_registry.js"></script>
   <script src="/static/optima_core.js"></script>
+  <script src="/static/modules/het.js"></script>
   <script>
 /* Optima animation module */
 (function () {

@@ -617,6 +617,7 @@ document.querySelectorAll('.module-box').forEach(box => {
     if (box.classList.contains('disabled')) return;
     const mod = box.dataset.module;
     if (mod === 'valuation') goValuation();
+    else if (mod === 'het' && window.OptimaHET) window.OptimaHET.open();   // modules/het.js
   });
 });
 
